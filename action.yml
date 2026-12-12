@@ -1,5 +1,5 @@
 name: "Chrome Web Store Stats"
-description: "Snapshot Chrome Web Store users, rating and rating count daily into a CSV, flag counter glitches, and draw an embeddable SVG trend chart."
+description: "Snapshot Chrome Web Store users, rating and rating count daily to CSV, flag counter glitches and draw an SVG trend chart."
 author: "ysskrishna"
 branding:
   icon: "bar-chart-2"

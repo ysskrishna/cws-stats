@@ -5,12 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "cws-stats"
 version = "1.0.0"
-description = "Snapshot Chrome Web Store users, rating and rating count daily into a CSV with glitch flags and an embeddable SVG trend chart. GitHub Action + CLI, zero dependencies."
+description = "Snapshot Chrome Web Store users and ratings daily into a CSV with an embeddable SVG trend chart. GitHub Action and CLI."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
 license-files = ["LICENSE"]
-authors = [{ name = "Siva Sai (ysskrishna)" }]
+authors = [
+  { name = "Y. Siva Sai Krishna", email = "sivasaikrishnassk@gmail.com" }
+]
 keywords = ["chrome-web-store", "chrome-extension", "github-action", "analytics", "csv", "svg", "sparkline", "monitoring"]
 classifiers = [
   "Development Status :: 4 - Beta",
@@ -23,6 +25,8 @@ classifiers = [
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Operating System :: OS Independent",
   "Topic :: Software Development :: Libraries",
   "Topic :: Utilities",
   "Typing :: Typed",
@@ -31,7 +35,9 @@ dependencies = []
 
 [project.urls]
 Homepage = "https://github.com/ysskrishna/cws-stats"
+Repository = "https://github.com/ysskrishna/cws-stats.git"
 Issues = "https://github.com/ysskrishna/cws-stats/issues"
+Changelog = "https://github.com/ysskrishna/cws-stats/blob/main/CHANGELOG.md"
 
 [project.scripts]
 cws-stats = "cws_stats.cli:main"
