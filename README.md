@@ -222,7 +222,7 @@ Fixtures in `tests/fixtures/` are trimmed copies of real store pages saved on 20
 
 ## Built and maintained by
 
-cws-stats is built and maintained by:
+Chrome Web Store Stats is built and maintained by:
 
 | | Name | GitHub | Role |
 |---|------|--------|------|
