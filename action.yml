@@ -1,0 +1,184 @@
+name: "Chrome Web Store Stats"
+description: "Snapshot Chrome Web Store users, rating and rating count daily into a CSV, flag counter glitches, and draw an embeddable SVG trend chart."
+author: "ysskrishna"
+branding:
+  icon: "bar-chart-2"
+  color: "blue"
+
+inputs:
+  extension-ids:
+    description: "Extension ids or Chrome Web Store URLs, separated by commas, spaces or newlines."
+    required: true
+  csv-path:
+    description: "CSV file to append to (created if missing)."
+    required: false
+    default: "cws-stats/cws-stats.csv"
+  chart:
+    description: "Set to 'false' to skip drawing the SVG."
+    required: false
+    default: "true"
+  svg-path:
+    description: "SVG trend chart to (re)write."
+    required: false
+    default: "cws-stats/cws-stats.svg"
+  glitch-threshold:
+    description: "Percent drop versus the last good row that is flagged as a Chrome Web Store counter glitch."
+    required: false
+    default: "50"
+  glitch-confirm-days:
+    description: "A flagged drop that stays at a stable level for this many consecutive days is accepted as real (flag 'level_shift')."
+    required: false
+    default: "3"
+  days:
+    description: "Number of days shown in the chart."
+    required: false
+    default: "90"
+  theme:
+    description: "Chart theme: auto (follows the viewer's light/dark mode), light or dark."
+    required: false
+    default: "auto"
+  title:
+    description: "Chart title."
+    required: false
+    default: "Chrome Web Store stats"
+  language:
+    description: "Store language used for the page request (the HTML fallback parser expects 'en')."
+    required: false
+    default: "en"
+  update-existing:
+    description: "Replace today's row if one already exists (default: leave it untouched, which makes re-runs idempotent)."
+    required: false
+    default: "false"
+  fail-on-error:
+    description: "Fail the step if any extension could not be fetched. Default false: the other extensions are still recorded."
+    required: false
+    default: "false"
+  fail-on-glitch:
+    description: "Fail the step (after writing/committing) if a glitch was flagged. Default false."
+    required: false
+    default: "false"
+  commit:
+    description: "Commit and push the CSV/SVG if they changed. Needs 'permissions: contents: write' and a prior actions/checkout."
+    required: false
+    default: "false"
+  commit-message:
+    description: "Commit message when 'commit' is true."
+    required: false
+    default: "chore: update Chrome Web Store stats"
+  commit-user-name:
+    description: "Git author name for the commit."
+    required: false
+    default: "github-actions[bot]"
+  commit-user-email:
+    description: "Git author email for the commit."
+    required: false
+    default: "41898282+github-actions[bot]@users.noreply.github.com"
+
+outputs:
+  changed:
+    description: "'true' if the CSV or SVG content changed."
+    value: ${{ steps.cws.outputs.changed }}
+  rows-added:
+    description: "Number of rows added or replaced in the CSV."
+    value: ${{ steps.cws.outputs.rows-added }}
+  glitches:
+    description: "Comma separated 'extensionId:flag' list of glitches flagged in this run (empty if none)."
+    value: ${{ steps.cws.outputs.glitches }}
+  glitch-count:
+    description: "Number of glitch flags raised in this run."
+    value: ${{ steps.cws.outputs.glitch-count }}
+  errors:
+    description: "JSON array of {extension_id, error} for extensions that could not be fetched."
+    value: ${{ steps.cws.outputs.errors }}
+  error-count:
+    description: "Number of extensions that could not be fetched."
+    value: ${{ steps.cws.outputs.error-count }}
+  summary:
+    description: "JSON array with id, name, status, users, rating, rating_count and flags per extension."
+    value: ${{ steps.cws.outputs.summary }}
+  csv-path:
+    description: "Path of the CSV file."
+    value: ${{ steps.cws.outputs.csv-path }}
+  svg-path:
+    description: "Path of the SVG file (empty if chart is disabled)."
+    value: ${{ steps.cws.outputs.svg-path }}
+  committed:
+    description: "'true' if a commit was pushed."
+    value: ${{ steps.commit.outputs.committed }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Record Chrome Web Store stats
+      id: cws
+      shell: bash
+      env:
+        INPUT_IDS: ${{ inputs.extension-ids }}
+        INPUT_CSV: ${{ inputs.csv-path }}
+        INPUT_CHART: ${{ inputs.chart }}
+        INPUT_SVG: ${{ inputs.svg-path }}
+        INPUT_THRESHOLD: ${{ inputs.glitch-threshold }}
+        INPUT_CONFIRM: ${{ inputs.glitch-confirm-days }}
+        INPUT_DAYS: ${{ inputs.days }}
+        INPUT_THEME: ${{ inputs.theme }}
+        INPUT_TITLE: ${{ inputs.title }}
+        INPUT_LANG: ${{ inputs.language }}
+        INPUT_UPDATE: ${{ inputs.update-existing }}
+        INPUT_FAIL_ERROR: ${{ inputs.fail-on-error }}
+        INPUT_FAIL_GLITCH: ${{ inputs.fail-on-glitch }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -uo pipefail
+        PY="$(command -v python3 || command -v python || true)"
+        if [ -z "$PY" ] || ! "$PY" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)'; then
+          echo "::error title=cws-stats::Python 3.9+ is required on the runner (add actions/setup-python)."
+          exit 1
+        fi
+        args=(run --ids "$INPUT_IDS" --csv "$INPUT_CSV" --threshold "$INPUT_THRESHOLD"
+              --confirm-days "$INPUT_CONFIRM" --days "$INPUT_DAYS" --theme "$INPUT_THEME"
+              --title "$INPUT_TITLE" --lang "$INPUT_LANG")
+        if [ "$INPUT_CHART" = "false" ]; then args+=(--svg ""); else args+=(--svg "$INPUT_SVG"); fi
+        if [ "$INPUT_UPDATE" = "true" ]; then args+=(--update-existing); fi
+        if [ "$INPUT_FAIL_ERROR" = "true" ]; then args+=(--fail-on-error); fi
+        if [ "$INPUT_FAIL_GLITCH" = "true" ]; then args+=(--fail-on-glitch); fi
+        code=0
+        PYTHONPATH="$ACTION_PATH/src" "$PY" -m cws_stats "${args[@]}" || code=$?
+        # Let the optional commit step run first; the last step re-raises a non-zero status.
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        exit 0
+
+    - name: Commit updated stats
+      id: commit
+      if: inputs.commit == 'true' && steps.cws.outputs.changed == 'true'
+      shell: bash
+      env:
+        INPUT_CSV: ${{ inputs.csv-path }}
+        INPUT_CHART: ${{ inputs.chart }}
+        INPUT_SVG: ${{ inputs.svg-path }}
+        INPUT_MESSAGE: ${{ inputs.commit-message }}
+        INPUT_NAME: ${{ inputs.commit-user-name }}
+        INPUT_EMAIL: ${{ inputs.commit-user-email }}
+      run: |
+        set -euo pipefail
+        git config user.name "$INPUT_NAME"
+        git config user.email "$INPUT_EMAIL"
+        git add -- "$INPUT_CSV"
+        if [ "$INPUT_CHART" != "false" ] && [ -f "$INPUT_SVG" ]; then git add -- "$INPUT_SVG"; fi
+        if git diff --cached --quiet; then
+          echo "committed=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        git commit -m "$INPUT_MESSAGE"
+        if ! git push; then
+          git pull --rebase --autostash && git push
+        fi
+        echo "committed=true" >> "$GITHUB_OUTPUT"
+
+    - name: Apply fail-on-error / fail-on-glitch
+      if: steps.cws.outputs.exit-code != '' && steps.cws.outputs.exit-code != '0'
+      shell: bash
+      env:
+        CWS_EXIT: ${{ steps.cws.outputs.exit-code }}
+      run: |
+        echo "::error title=cws-stats::cws-stats exited with status $CWS_EXIT (1 = fetch error, 3 = glitch flagged; see the first step's log)."
+        exit "$CWS_EXIT"
