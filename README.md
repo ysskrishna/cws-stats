@@ -218,7 +218,7 @@ Fixtures in `tests/fixtures/` are trimmed copies of real store pages saved on 20
 - [Package on PyPI](https://pypi.org/project/cws-stats/)
 - [Source on GitHub](https://github.com/ysskrishna/cws-stats)
 - [Issue tracker](https://github.com/ysskrishna/cws-stats/issues)
-- [Security policy](SECURITY.md)
+- [Security policy](.github/SECURITY.md)
 
 ## Built and maintained by
 
