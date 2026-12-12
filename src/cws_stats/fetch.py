@@ -48,6 +48,7 @@ def fetch_html(
                 final = getattr(resp, "geturl", lambda: url)()
                 return body, final
         except urllib.error.HTTPError as e:
+            e.close()  # release the error response body before retrying
             if e.code == 404:
                 raise NotFoundError(f"extension {extension_id} not found (HTTP 404)") from e
             last = f"HTTP {e.code}"
