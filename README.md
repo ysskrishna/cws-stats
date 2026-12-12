@@ -1,4 +1,4 @@
-# cws-stats
+# Chrome Web Store Stats
 
 [![CI](https://github.com/ysskrishna/cws-stats/actions/workflows/ci.yml/badge.svg)](https://github.com/ysskrishna/cws-stats/actions/workflows/ci.yml)
 [![GitHub release](https://img.shields.io/github/v/release/ysskrishna/cws-stats)](https://github.com/ysskrishna/cws-stats/releases)
