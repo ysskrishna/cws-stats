@@ -1,4 +1,4 @@
-# cws-stats
+# Chrome Web Store Stats
 
 [![CI](https://github.com/ysskrishna/cws-stats/actions/workflows/ci.yml/badge.svg)](https://github.com/ysskrishna/cws-stats/actions/workflows/ci.yml)
 [![GitHub release](https://img.shields.io/github/v/release/ysskrishna/cws-stats)](https://github.com/ysskrishna/cws-stats/releases)
@@ -222,7 +222,7 @@ Fixtures in `tests/fixtures/` are trimmed copies of real store pages saved on 20
 
 ## Built and maintained by
 
-cws-stats is built and maintained by:
+Chrome Web Store Stats is built and maintained by:
 
 | | Name | GitHub | Role |
 |---|------|--------|------|
