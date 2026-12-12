@@ -1,3 +1,4 @@
+import http.client
 import io
 import urllib.error
 import unittest
@@ -90,9 +91,10 @@ class FetchTests(unittest.TestCase):
         self.assertIn("3 attempts", str(cm.exception))
         self.assertEqual(s.calls, 3)
 
-    def test_timeout_is_retried(self):
-        s = Script(TimeoutError("slow"), FakeResp("ok"))
+    def test_timeout_and_truncated_body_are_retried(self):
+        s = Script(TimeoutError("slow"), http.client.IncompleteRead(b"<html"), FakeResp("ok"))
         self.assertEqual(fetch_html(UBLOCK, urlopen=s, sleep=s.sleep)[0], "ok")
+        self.assertEqual(s.calls, 3)
 
     def test_bad_id(self):
         with self.assertRaises(ValueError):

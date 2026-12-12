@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import socket
 import time
 import urllib.error
@@ -57,7 +58,13 @@ def fetch_html(
             ra = e.headers.get("Retry-After") if e.headers else None
             if ra and ra.isdigit():
                 wait = max(wait, min(int(ra), 60))
-        except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError) as e:
+        except (
+            urllib.error.URLError,
+            http.client.HTTPException,  # e.g. IncompleteRead on a truncated body
+            socket.timeout,
+            TimeoutError,
+            ConnectionError,
+        ) as e:
             last = f"network error: {getattr(e, 'reason', e)}"
         if attempt < retries:
             sleep(wait)
