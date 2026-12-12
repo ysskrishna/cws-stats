@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Oldest supported and latest Python
+        python-version: ["3.9", "3.14"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          enable-cache: false
+
+      - name: Run tests
+        run: uv run --no-project --python ${{ matrix.python-version }} python -W error -m unittest discover -s tests -v
+
+  package:
+    name: Build and clean install
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          enable-cache: false
+
+      - name: Build
+        run: uv build
+
+      - name: Check metadata
+        run: uvx twine check --strict dist/*
+
+      - name: Install the wheel in a fresh venv
+        run: |
+          uv venv "$RUNNER_TEMP/venv"
+          uv pip install --python "$RUNNER_TEMP/venv/bin/python" dist/*.whl
+          "$RUNNER_TEMP/venv/bin/cws-stats" --version
+          "$RUNNER_TEMP/venv/bin/cws-stats" parse tests/fixtures/ublock-origin-lite.html --id ddkjiahejlhfcafbddmgiahcphecmpfh
+
+  action:
+    name: Action self-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Seed the CSV with two days of history
+        run: |
+          mkdir -p "$RUNNER_TEMP/cws"
+          cp tests/fixtures/action-history.csv "$RUNNER_TEMP/cws/stats.csv"
+
+      - name: Run the action
+        id: first
+        uses: ./
+        with:
+          extension-ids: ddkjiahejlhfcafbddmgiahcphecmpfh
+          csv-path: ${{ runner.temp }}/cws/stats.csv
+          svg-path: ${{ runner.temp }}/cws/stats.svg
+          fail-on-error: "true"
+
+      - name: Run the action again on the same day
+        id: second
+        uses: ./
+        with:
+          extension-ids: ddkjiahejlhfcafbddmgiahcphecmpfh
+          csv-path: ${{ runner.temp }}/cws/stats.csv
+          svg-path: ${{ runner.temp }}/cws/stats.svg
+          fail-on-error: "true"
+
+      - name: Check outputs
+        env:
+          FIRST_ROWS: ${{ steps.first.outputs.rows-added }}
+          FIRST_CHANGED: ${{ steps.first.outputs.changed }}
+          FIRST_ERRORS: ${{ steps.first.outputs.error-count }}
+          SECOND_ROWS: ${{ steps.second.outputs.rows-added }}
+          SECOND_CHANGED: ${{ steps.second.outputs.changed }}
+        run: |
+          set -x
+          test "$FIRST_ROWS" = "1"
+          test "$FIRST_CHANGED" = "true"
+          test "$FIRST_ERRORS" = "0"
+          test "$SECOND_ROWS" = "0"
+          test "$SECOND_CHANGED" = "false"
+          test "$(wc -l < "$RUNNER_TEMP/cws/stats.csv")" = "4"
+          grep -q "<svg" "$RUNNER_TEMP/cws/stats.svg"
+          cat "$RUNNER_TEMP/cws/stats.csv"
