@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/ysskrishna/cws-stats/actions/workflows/ci.yml/badge.svg)](https://github.com/ysskrishna/cws-stats/actions/workflows/ci.yml)
 [![GitHub release](https://img.shields.io/github/v/release/ysskrishna/cws-stats)](https://github.com/ysskrishna/cws-stats/releases)
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-Chrome%20Web%20Store%20Stats-blue?logo=github)](https://github.com/marketplace/actions/chrome-web-store-stats)
 [![PyPI](https://img.shields.io/pypi/v/cws-stats)](https://pypi.org/project/cws-stats/)
 [![PyPI Downloads](https://static.pepy.tech/personalized-badge/cws-stats?period=total&units=INTERNATIONAL_SYSTEM&left_color=GREY&right_color=BLUE&left_text=downloads)](https://pepy.tech/projects/cws-stats)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/ysskrishna/cws-stats/blob/main/LICENSE)
@@ -43,6 +44,8 @@ pipx run cws-stats --help
 ## Usage
 
 ### GitHub Action
+
+Also listed on the [GitHub Marketplace](https://github.com/marketplace/actions/chrome-web-store-stats).
 
 ```yaml
 # .github/workflows/cws-stats.yml
