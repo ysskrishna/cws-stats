@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cws-stats"
-version = "1.0.0"
+version = "1.0.1"
 description = "Snapshot Chrome Web Store users and ratings daily into a CSV with an embeddable SVG trend chart. GitHub Action and CLI."
 readme = "README.md"
 requires-python = ">=3.9"
